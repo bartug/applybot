@@ -1,0 +1,43 @@
+# ====== SECRETS — NEVER COMMIT ======
+.env
+.env.local
+.env.*.local
+*.pem
+*.key
+*-credentials.json
+
+# ====== Go ======
+backend/bin/
+backend/vendor/
+backend/tmp/
+backend/coverage.out
+backend/*.exe
+
+# ====== Node ======
+frontend/node_modules/
+frontend/.next/
+frontend/out/
+frontend/dist/
+frontend/.turbo/
+
+# ====== Docker ======
+data/
+
+# ====== Uploaded user files ======
+storage/
+uploads/
+
+# ====== Logs ======
+*.log
+logs/
+
+# ====== OS ======
+.DS_Store
+Thumbs.db
+
+# ====== Editors ======
+.idea/
+.vscode/
+.claude/
+*.swp
+*.swo
