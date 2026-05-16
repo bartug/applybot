@@ -2,14 +2,15 @@
 
 > **Kişisel AI iş başvuru asistanı.** Resume'üni bırak, rolünü seç, dünya çapında iş ilanı topla, Claude her ilana özel cover letter + uyarlanmış CV üret, listede gözden geçir, tek tuş ya da toplu gönder.
 
-**Self-hosted • Private repo • Kendi LLM key'in • Kendi SMTP'n.** Go backend + Next.js dashboard + PostgreSQL + Redis + Claude API. Tek tuş `make up`.
+**Self-hosted • Private repo • Claude Max planını kullanır • Kendi SMTP'n.** Go backend + Next.js dashboard + PostgreSQL + Redis + Claude Code CLI. **Sıfır ek maliyet** (Max aboneliğinden yer).
 
 ## Felsefe
 
-- **Kişisel kullanım** — sen kendine başvuru yapıyorsun, repo private. İsteyen fork eder, kendi key'ini koyar
+- **Kişisel kullanım** — sen kendine başvuru yapıyorsun, repo private. İsteyen fork eder, kendi Max veya API key'ini koyar
 - **Yarı otomatik** — bot toplar + üretir + sıralar, sen "Gönder" diyene kadar hiçbir email gitmez
 - **ToS-friendly** — LinkedIn/Indeed scraping yok. Sadece public job API'leri + email-based başvuru
-- **Senin verin sende** — sadece Claude API'sine giden veri = CV içeriği + iş ilanları (job analizi için)
+- **Sıfır ek maliyet** — Claude Max aboneliğinden çalışır (Anthropic API key opsiyonel)
+- **Senin verin sende** — sadece Claude'a giden veri = CV içeriği + iş ilanları (analiz için)
 
 ## Akış (User Journey)
 
@@ -50,10 +51,20 @@
 ## Hızlı Başlangıç
 
 ### Gereksinimler
-- Docker & Docker Compose
-- **Anthropic API key** (zorunlu, Claude için)
+- Docker & Docker Compose (sadece DB + Redis için)
+- Go 1.24+
+- Node.js 20+ & npm
+- **Claude Code CLI** kurulu ve login → https://docs.claude.com/claude-code (Max plan kullanır, sıfır ek maliyet)
 - (Opsiyonel) Adzuna app id+key, JSearch RapidAPI key — daha çok ilan kaynağı için
 - SMTP credentials (email göndermek için — Gmail App Password vb.)
+
+### Mimari Notu: Hibrit Kurulum
+
+applybot **hibrit** çalışır:
+- **Docker**: postgres + redis (infrastructure, izole)
+- **Host**: Go API + Go worker + Next.js (claude CLI'a doğrudan erişim için)
+
+Worker'ın `claude -p` çağrısı yapabilmesi için **Docker container içinde değil** host makinede çalışıyor. Bu sayede senin Max planındaki OAuth direkt kullanılıyor.
 
 ### Kurulum
 
@@ -61,21 +72,34 @@
 git clone git@github.com:bartug/applybot.git
 cd applybot
 
-# .env oluştur
+# 1. .env oluştur
 make env
 
-# .env'i editöründe aç ve şunları doldur:
-#   ANTHROPIC_API_KEY=sk-ant-...   ← zorunlu
-#   SMTP_USERNAME / SMTP_PASSWORD  ← email gönderim için
-#   ADZUNA_APP_ID / ADZUNA_APP_KEY ← opsiyonel ama önerilen
-#   JSEARCH_RAPIDAPI_KEY           ← opsiyonel
+# 2. .env'i editöründe aç ve doldur:
+#    SMTP_USERNAME / SMTP_PASSWORD  ← email gönderim için
+#    ADZUNA_APP_ID / ADZUNA_APP_KEY ← opsiyonel
+#    JSEARCH_RAPIDAPI_KEY           ← opsiyonel
+#    (ANTHROPIC_API_KEY kullanılmıyor — Claude Code CLI'ı kullanıyoruz)
 
-# CV'ni hazırla
+# 3. CV'ni hazırla
 cp ~/Downloads/MyResume.pdf storage/cvs/
 
-# Tek tuş başlat
-make up
+# 4. Postgres + Redis başlat (Docker)
+make deps
+
+# 5. Frontend bağımlılıklarını kur (bir kez)
+make frontend-install
+
+# 6. 3 ayrı terminalde çalıştır (claude CLI nested-session sorununu önlemek için)
+#    Terminal 1:
+make dev-api
+#    Terminal 2:
+make dev-worker
+#    Terminal 3:
+make dev-front
 ```
+
+> ⚠️ **Önemli:** Worker'ı **Claude Code CLI ile aktif kullandığın terminalden başlatma** — nested session koruması bloke eder. Ayrı bir terminal aç.
 
 Açılan portlar:
 - 🌐 Frontend: http://localhost:3000
@@ -83,16 +107,21 @@ Açılan portlar:
 - 🗄️ Postgres: localhost:5433
 - ⚡ Redis: localhost:6380
 
-> Not: Host portları 5433/6380/8088 olarak seçildi — diğer servislerinle (örn. goldb2b-backend) çakışmasın. Container içi portlar standart (5432/6379/8080).
+Tüm komutlar: `make help`
+
+### Durdurma
 
 ```bash
-make logs        # tüm loglar
-make ps          # servis durumu
-make down        # durdur
-make clean       # her şeyi sil (DB dahil)
+make dev-stop    # host process'leri (api/worker/frontend) durdur
+make deps-down   # Docker servislerini durdur
+make clean       # Docker volume'ları dahil her şeyi sil (DB kaybı)
 ```
 
-Tüm komutlar: `make help`
+### Smoke Test
+
+```bash
+make smoke       # API + frontend + claude CLI sağlık kontrolü
+```
 
 ## Roadmap
 
@@ -107,26 +136,26 @@ Tüm komutlar: `make help`
 ## Mimari
 
 ```
-┌─────────────────┐         ┌─────────────────┐
-│   Next.js UI    │ ◄─────► │   Go API (chi)  │
-│  :3000          │  HTTP   │  :8088 (host)   │
-└─────────────────┘         └────────┬────────┘
-                                     │
-              ┌──────────────────────┼──────────────────────┐
-              │                      │                      │
-         ┌────▼─────┐         ┌──────▼──────┐         ┌────▼─────┐
-         │ Postgres │         │    Redis    │         │  Worker  │
-         │ (state)  │         │ (queue)     │         │ (Go)     │
-         └──────────┘         └─────────────┘         └────┬─────┘
-                                                            │
-                          ┌─────────────────────────────────┼──────────────┐
-                          │                                 │              │
-                  ┌───────▼───────┐                  ┌──────▼─────┐  ┌────▼─────┐
-                  │  Claude API   │                  │  Job APIs  │  │  SMTP    │
-                  │ (parse/match/ │                  │ (Adzuna,   │  │  (email) │
-                  │  generate)    │                  │  Remotive) │  │ your acc │
-                  └───────────────┘                  └────────────┘  └──────────┘
+       HOST (your laptop)                    │  DOCKER
+┌─────────────────────────────────────┐      │
+│   Next.js UI       Go API (chi)     │      │   ┌────────────┐
+│   :3000        ◄►  :8088            │      │   │  Postgres  │
+└──────────────────────┬──────────────┘      │   │  :5433     │
+                       │                     │   └────────────┘
+                  ┌────▼────┐                │   ┌────────────┐
+                  │ Go      │                │   │   Redis    │
+                  │ Worker  │ ◄──── queue ───┼───┤   :6380    │
+                  └────┬────┘                │   └────────────┘
+                       │
+        ┌──────────────┼──────────────┐
+        │              │              │
+  ┌─────▼──────┐ ┌─────▼─────┐ ┌─────▼──────┐
+  │ claude CLI │ │  Job APIs │ │   SMTP     │
+  │ (Max plan) │ │  (public) │ │  (Gmail)   │
+  └────────────┘ └───────────┘ └────────────┘
 ```
+
+**Neden hibrit?** Worker'ın `claude -p` çağırabilmesi için host makinede çalışıyor (Max OAuth tokenları `~/.claude/`'da). Docker container içinden OAuth aktarmak karmaşık.
 
 Detay: [docs/architecture.md](docs/architecture.md), [docs/job-sources.md](docs/job-sources.md)
 
