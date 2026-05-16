@@ -46,10 +46,10 @@ export default function Home() {
       </header>
 
       <section className="max-w-5xl mx-auto grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        <Card icon={<FileText size={20} />} title="CV" subtitle="Yükle ve düzenle" status="B2" />
-        <Card icon={<Briefcase size={20} />} title="İş Aramaları" subtitle="Run başlat" status="B3-B4" />
-        <Card icon={<Send size={20} />} title="Başvurular" subtitle="Onayla ve gönder" status="B5-B6" />
-        <Card icon={<BarChart3 size={20} />} title="Rapor" subtitle="Geçmiş + analitik" status="B7" />
+        <Card icon={<FileText size={20} />} title="CV + Profil" subtitle="Yükle, rol ve tercihleri seç" status="B2" />
+        <Card icon={<Briefcase size={20} />} title="Run" subtitle="İlan topla + Claude eşleştir" status="B3-B4" />
+        <Card icon={<Send size={20} />} title="Liste + Preview" subtitle="Cover letter görüntüle, gönder" status="B5-B6" />
+        <Card icon={<BarChart3 size={20} />} title="Rapor" subtitle="Geçmiş + CSV export" status="B7" />
       </section>
 
       <footer className="max-w-5xl mx-auto mt-16 text-xs text-ink-100/40">
