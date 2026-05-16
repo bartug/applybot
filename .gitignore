@@ -24,7 +24,11 @@ frontend/.turbo/
 data/
 
 # ====== Uploaded user files ======
-storage/
+storage/*
+!storage/.gitkeep
+!storage/cvs/
+storage/cvs/*
+!storage/cvs/.gitkeep
 uploads/
 
 # ====== Logs ======
