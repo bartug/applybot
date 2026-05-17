@@ -23,12 +23,16 @@ frontend/.turbo/
 # ====== Docker ======
 data/
 
-# ====== Uploaded user files ======
+# ====== Uploaded user files (private CV data) ======
+# API'nin CWD'si backend/ olduğu için yüklenen CV dosyaları backend/storage/cvs/ altında oluşur.
+# Hem root hem backend altındaki storage dizinlerini ignore et:
 storage/*
 !storage/.gitkeep
 !storage/cvs/
 storage/cvs/*
 !storage/cvs/.gitkeep
+
+backend/storage/
 uploads/
 
 # ====== Logs ======
