@@ -2,11 +2,10 @@
 
 > **Kişisel AI iş başvuru asistanı.** Resume'üni bırak, rolünü seç, dünya çapında iş ilanı topla, Claude her ilana özel cover letter + uyarlanmış CV üret, listede gözden geçir, tek tuş ya da toplu gönder.
 
-**Self-hosted • Private repo • Claude Max planını kullanır • Kendi SMTP'n.** Go backend + Next.js dashboard + PostgreSQL + Redis + Claude Code CLI. **Sıfır ek maliyet** (Max aboneliğinden yer).
+**Self-hosted • Private repo • Claude Max planını kullanır • Kendi SMTP'n.** Go backend + Next.js dashboard + PostgreSQL + Redis + Claude Code CLI. 
 
 ## Felsefe
 
-- **Kişisel kullanım** — sen kendine başvuru yapıyorsun, repo private. İsteyen fork eder, kendi Max veya API key'ini koyar
 - **Yarı otomatik** — bot toplar + üretir + sıralar, sen "Gönder" diyene kadar hiçbir email gitmez
 - **ToS-friendly** — LinkedIn/Indeed scraping yok. Sadece public job API'leri + email-based başvuru
 - **Sıfır ek maliyet** — Claude Max aboneliğinden çalışır (Anthropic API key opsiyonel)
