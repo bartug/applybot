@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { FileText, Briefcase, Send, BarChart3 } from "lucide-react";
+import Link from "next/link";
+import { BarChart3, Briefcase, FileText, Send } from "lucide-react";
 
 type Health = { status: string; service: string; version: string };
 
@@ -46,14 +47,39 @@ export default function Home() {
       </header>
 
       <section className="max-w-5xl mx-auto grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        <Card icon={<FileText size={20} />} title="CV + Profil" subtitle="Yükle, rol ve tercihleri seç" status="B2" />
-        <Card icon={<Briefcase size={20} />} title="Run" subtitle="İlan topla + Claude eşleştir" status="B3-B4" />
-        <Card icon={<Send size={20} />} title="Liste + Preview" subtitle="Cover letter görüntüle, gönder" status="B5-B6" />
-        <Card icon={<BarChart3 size={20} />} title="Rapor" subtitle="Geçmiş + CSV export" status="B7" />
+        <CardLink
+          href="/profile"
+          icon={<FileText size={20} />}
+          title="CV + Profil"
+          subtitle="Yükle, rol ve tercihleri seç"
+          status="B2"
+          ready
+        />
+        <Card
+          icon={<Briefcase size={20} />}
+          title="Run"
+          subtitle="İlan topla + Claude eşleştir"
+          status="B3-B4"
+        />
+        <Card
+          icon={<Send size={20} />}
+          title="Liste + Preview"
+          subtitle="Cover letter görüntüle, gönder"
+          status="B5-B6"
+        />
+        <Card
+          icon={<BarChart3 size={20} />}
+          title="Rapor"
+          subtitle="Geçmiş + CSV export"
+          status="B7"
+        />
       </section>
 
       <footer className="max-w-5xl mx-auto mt-16 text-xs text-ink-100/40">
-        Faz B-B1 iskeleti. Sıradaki adımlar yukarıdaki kartlarda işaretli.
+        <strong>B2 hazır:</strong> CV upload + Claude parse + profil formu →{" "}
+        <Link href="/profile" className="underline text-accent-400">
+          /profile
+        </Link>
       </footer>
     </main>
   );
@@ -71,13 +97,48 @@ function Card({
   status: string;
 }) {
   return (
-    <div className="p-5 rounded-xl border border-ink-800 bg-ink-900/60 hover:bg-ink-900 transition">
+    <div className="p-5 rounded-xl border border-ink-800 bg-ink-900/40">
       <div className="flex items-center justify-between">
-        <div className="p-2 rounded-lg bg-accent-500/10 text-accent-400">{icon}</div>
-        <span className="text-[10px] font-medium uppercase tracking-wider text-ink-100/40">{status}</span>
+        <div className="p-2 rounded-lg bg-ink-800/60 text-ink-100/40">{icon}</div>
+        <span className="text-[10px] font-medium uppercase tracking-wider text-ink-100/40">
+          {status}
+        </span>
+      </div>
+      <h3 className="mt-4 font-semibold text-ink-100/60">{title}</h3>
+      <p className="text-sm text-ink-100/40">{subtitle}</p>
+    </div>
+  );
+}
+
+function CardLink(props: Parameters<typeof Card>[0] & { href: string; ready?: boolean }) {
+  const { href, ready, icon, title, subtitle, status } = props;
+  return (
+    <Link
+      href={href}
+      className={`p-5 rounded-xl border transition block ${
+        ready
+          ? "border-accent-500/40 bg-accent-500/5 hover:bg-accent-500/10"
+          : "border-ink-800 bg-ink-900/60 hover:bg-ink-900"
+      }`}
+    >
+      <div className="flex items-center justify-between">
+        <div
+          className={`p-2 rounded-lg ${
+            ready ? "bg-accent-500/15 text-accent-400" : "bg-ink-800/60 text-ink-100/40"
+          }`}
+        >
+          {icon}
+        </div>
+        <span
+          className={`text-[10px] font-medium uppercase tracking-wider ${
+            ready ? "text-accent-400" : "text-ink-100/40"
+          }`}
+        >
+          {status} {ready && "· READY"}
+        </span>
       </div>
       <h3 className="mt-4 font-semibold">{title}</h3>
       <p className="text-sm text-ink-100/50">{subtitle}</p>
-    </div>
+    </Link>
   );
 }

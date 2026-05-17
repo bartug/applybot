@@ -1,14 +1,19 @@
 // applybot — HTTP API server
 //
-// Endpoints (Faz B-B1 iskeleti):
-//   GET  /health           → liveness probe
-//   GET  /api/v1/ping      → "pong"
-//
-// Sonraki fazlarda eklenecek:
-//   POST /api/v1/cv        → CV upload + parse
-//   POST /api/v1/runs      → yeni job arama başlat
-//   GET  /api/v1/runs/:id  → run sonuçları
-//   POST /api/v1/applications/:id/send → onaylanan başvuru gönder
+// Endpoints (B2):
+//   GET    /health
+//   GET    /api/v1/ping
+//   POST   /api/v1/cv                multipart upload
+//   GET    /api/v1/cv                list
+//   GET    /api/v1/cv/{id}           get one
+//   POST   /api/v1/cv/{id}/parse     trigger Claude parse (sync)
+//   DELETE /api/v1/cv/{id}
+//   GET    /api/v1/profile           list profiles
+//   POST   /api/v1/profile           create
+//   GET    /api/v1/profile/{id}
+//   PUT    /api/v1/profile/{id}
+//   DELETE /api/v1/profile/{id}
+//   GET    /api/v1/profile/categories
 package main
 
 import (
@@ -26,6 +31,10 @@ import (
 	"github.com/go-chi/cors"
 
 	"github.com/bartug/applybot/backend/internal/config"
+	"github.com/bartug/applybot/backend/internal/db"
+	"github.com/bartug/applybot/backend/internal/handlers"
+	"github.com/bartug/applybot/backend/internal/llm"
+	"github.com/bartug/applybot/backend/internal/services/cv"
 )
 
 func main() {
@@ -36,18 +45,51 @@ func main() {
 	}))
 	slog.SetDefault(logger)
 
-	r := chi.NewRouter()
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
 
+	// DB
+	pool, err := db.Connect(ctx, cfg.DatabaseURL)
+	if err != nil {
+		slog.Error("postgres connect", "err", err)
+		os.Exit(1)
+	}
+	defer pool.Close()
+
+	if err := db.MigrateUp(cfg.DatabaseURL); err != nil {
+		slog.Error("migration failed", "err", err)
+		os.Exit(1)
+	}
+
+	// LLM (claude CLI)
+	llmClient := llm.NewClient(
+		llm.WithThrottle(llm.NewThrottle(10, time.Minute)),
+		llm.WithTimeout(120*time.Second),
+	)
+	if err := llmClient.HealthCheck(ctx); err != nil {
+		slog.Warn("claude CLI unavailable — parse endpoints will fail", "err", err)
+	}
+
+	// Services
+	cvRepo := db.NewCVRepo(pool)
+	profileRepo := db.NewProfileRepo(pool)
+	cvService := cv.NewService(cvRepo, llmClient, cfg.CVDir)
+
+	// Handlers
+	cvH := handlers.NewCVHandler(cvRepo, cvService)
+	profH := handlers.NewProfileHandler(profileRepo)
+
+	// Router
+	r := chi.NewRouter()
 	r.Use(middleware.RequestID)
 	r.Use(middleware.RealIP)
 	r.Use(middleware.Logger)
 	r.Use(middleware.Recoverer)
-	r.Use(middleware.Timeout(60 * time.Second))
+	r.Use(middleware.Timeout(300 * time.Second))
 	r.Use(cors.Handler(cors.Options{
 		AllowedOrigins:   []string{"http://localhost:3000", cfg.FrontendOrigin},
 		AllowedMethods:   []string{"GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"},
 		AllowedHeaders:   []string{"Accept", "Authorization", "Content-Type", "X-CSRF-Token"},
-		ExposedHeaders:   []string{"Link"},
 		AllowCredentials: true,
 		MaxAge:           300,
 	}))
@@ -55,7 +97,7 @@ func main() {
 	r.Get("/health", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusOK)
-		_, _ = w.Write([]byte(`{"status":"ok","service":"applybot-api","version":"0.1.0"}`))
+		_, _ = w.Write([]byte(`{"status":"ok","service":"applybot-api","version":"0.2.0"}`))
 	})
 
 	r.Route("/api/v1", func(r chi.Router) {
@@ -63,12 +105,8 @@ func main() {
 			w.Header().Set("Content-Type", "application/json")
 			_, _ = w.Write([]byte(`{"message":"pong"}`))
 		})
-
-		// TODO B2: CV upload + parse
-		// TODO B3: Job sources
-		// TODO B4: Matcher
-		// TODO B5: Generator
-		// TODO B6: Applier
+		cvH.Routes(r)
+		profH.Routes(r)
 	})
 
 	srv := &http.Server{
@@ -78,16 +116,15 @@ func main() {
 		IdleTimeout:       60 * time.Second,
 	}
 
-	// Graceful shutdown
 	idleConnsClosed := make(chan struct{})
 	go func() {
 		sigint := make(chan os.Signal, 1)
 		signal.Notify(sigint, syscall.SIGINT, syscall.SIGTERM)
 		<-sigint
 		slog.Info("shutdown signal received")
-		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-		defer cancel()
-		if err := srv.Shutdown(ctx); err != nil {
+		shctx, c := context.WithTimeout(context.Background(), 10*time.Second)
+		defer c()
+		if err := srv.Shutdown(shctx); err != nil {
 			slog.Error("graceful shutdown failed", "err", err)
 		}
 		close(idleConnsClosed)

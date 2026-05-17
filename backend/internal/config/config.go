@@ -4,6 +4,7 @@ package config
 import (
 	"log/slog"
 	"os"
+	"path/filepath"
 	"strings"
 
 	"github.com/joho/godotenv"
@@ -25,7 +26,8 @@ type Config struct {
 // Missing critical vars don't panic — Faz B-B1 iskeleti çalışabilsin diye lenient.
 // Critical vars (AnthropicKey vb.) eksikse runtime'da ilgili özellik devre dışı kalır.
 func Load() *Config {
-	_ = godotenv.Load() // .env yoksa sessizce devam
+	// .env'i mevcut dizinde, parent'larda ve project root'ta ara
+	loadEnvFromAncestors()
 
 	c := &Config{
 		APIPort:        getEnv("API_PORT", "8080"),
@@ -65,4 +67,17 @@ func getEnv(key, fallback string) string {
 		return v
 	}
 	return fallback
+}
+
+// loadEnvFromAncestors tries to load .env from cwd, parent, and parent-of-parent.
+// Bu sayede hem proje root'tan (make dev-api) hem backend/'den (go run) çalışınca .env yüklenir.
+func loadEnvFromAncestors() {
+	dirs := []string{".", "..", "../..", "../../.."}
+	for _, d := range dirs {
+		p := filepath.Join(d, ".env")
+		if _, err := os.Stat(p); err == nil {
+			_ = godotenv.Load(p)
+			return
+		}
+	}
 }

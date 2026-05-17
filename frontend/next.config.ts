@@ -4,11 +4,10 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   output: "standalone",
   async rewrites() {
+    const apiBase = process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8088";
     return [
-      {
-        source: "/api/:path*",
-        destination: `${process.env.NEXT_PUBLIC_API_BASE_URL || "http://api:8080"}/api/:path*`,
-      },
+      { source: "/api/:path*", destination: `${apiBase}/api/:path*` },
+      { source: "/health", destination: `${apiBase}/health` },
     ];
   },
 };
