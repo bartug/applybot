@@ -35,6 +35,8 @@ import (
 	"github.com/bartug/applybot/backend/internal/handlers"
 	"github.com/bartug/applybot/backend/internal/llm"
 	"github.com/bartug/applybot/backend/internal/services/cv"
+	"github.com/bartug/applybot/backend/internal/services/jobs"
+	"github.com/bartug/applybot/backend/internal/services/runs"
 )
 
 func main() {
@@ -70,14 +72,27 @@ func main() {
 		slog.Warn("claude CLI unavailable — parse endpoints will fail", "err", err)
 	}
 
-	// Services
+	// Repos
 	cvRepo := db.NewCVRepo(pool)
 	profileRepo := db.NewProfileRepo(pool)
+	runRepo := db.NewRunRepo(pool)
+	jobRepo := db.NewJobRepo(pool)
+
+	// Job source registry
+	registry := jobs.NewSourceRegistry()
+	registry.Register(jobs.NewRemotive())
+	registry.Register(jobs.NewWeWorkRemotely())
+	registry.Register(jobs.NewTheMuse())
+	registry.Register(jobs.NewAdzuna(cfg.AdzunaAppID, cfg.AdzunaAppKey))
+
+	// Services
 	cvService := cv.NewService(cvRepo, llmClient, cfg.CVDir)
+	runService := runs.NewService(runRepo, jobRepo, cvRepo, profileRepo, registry)
 
 	// Handlers
 	cvH := handlers.NewCVHandler(cvRepo, cvService)
 	profH := handlers.NewProfileHandler(profileRepo)
+	runH := handlers.NewRunHandler(runRepo, jobRepo, runService, registry)
 
 	// Router
 	r := chi.NewRouter()
@@ -107,6 +122,7 @@ func main() {
 		})
 		cvH.Routes(r)
 		profH.Routes(r)
+		runH.Routes(r)
 	})
 
 	srv := &http.Server{

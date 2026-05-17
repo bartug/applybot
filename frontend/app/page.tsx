@@ -55,11 +55,13 @@ export default function Home() {
           status="B2"
           ready
         />
-        <Card
+        <CardLink
+          href="/runs"
           icon={<Briefcase size={20} />}
           title="Run"
-          subtitle="İlan topla + Claude eşleştir"
-          status="B3-B4"
+          subtitle="İlan topla + skor (Claude B4'te)"
+          status="B3"
+          ready
         />
         <Card
           icon={<Send size={20} />}
@@ -75,11 +77,18 @@ export default function Home() {
         />
       </section>
 
-      <footer className="max-w-5xl mx-auto mt-16 text-xs text-ink-100/40">
-        <strong>B2 hazır:</strong> CV upload + Claude parse + profil formu →{" "}
-        <Link href="/profile" className="underline text-accent-400">
-          /profile
-        </Link>
+      <footer className="max-w-5xl mx-auto mt-16 text-xs text-ink-100/40 space-y-1">
+        <p>
+          <strong>B2 hazır:</strong>{" "}
+          <Link href="/profile" className="underline text-accent-400">/profile</Link> —
+          CV upload + Claude parse + profil formu
+        </p>
+        <p>
+          <strong>B3 hazır:</strong>{" "}
+          <Link href="/runs" className="underline text-accent-400">/runs</Link> —
+          Remotive + WWR + TheMuse + Adzuna · pre-score algoritması
+        </p>
+        <p>B4 sıradaki: Claude ile detaylı eşleştirme (skor + gerekçe)</p>
       </footer>
     </main>
   );

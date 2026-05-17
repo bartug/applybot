@@ -129,3 +129,72 @@ export async function deleteProfile(id: number): Promise<void> {
   const res = await fetch(BASE + `/api/v1/profile/${id}`, { method: "DELETE" });
   if (!res.ok) throw new Error(`${res.status}`);
 }
+
+// ── Runs ─────────────────────────────────────────────────────
+
+export type Run = {
+  id: number;
+  profile_id: number;
+  sources: string[];
+  status: "pending" | "fetching" | "matching" | "done" | "failed";
+  jobs_fetched: number;
+  jobs_matched: number;
+  error_message?: string;
+  started_at?: string;
+  completed_at?: string;
+  created_at: string;
+  updated_at: string;
+};
+
+export type Job = {
+  id: number;
+  run_id: number;
+  source: string;
+  external_id: string;
+  title: string;
+  company?: string;
+  location?: string;
+  remote: boolean;
+  salary?: { min?: number; max?: number; currency?: string; period?: string };
+  language?: string;
+  description?: string;
+  url?: string;
+  contact_email?: string;
+  posted_at?: string;
+  keywords?: string[];
+  pre_score?: number;
+  created_at: string;
+};
+
+export type SourceInfo = { name: string; configured: boolean };
+
+export async function listSources(): Promise<SourceInfo[]> {
+  return req("/api/v1/runs/sources");
+}
+
+export async function startRun(profileId: number, sources: string[]): Promise<Run> {
+  return req("/api/v1/runs", {
+    method: "POST",
+    body: JSON.stringify({ profile_id: profileId, sources }),
+  });
+}
+
+export async function listRuns(): Promise<{ items: Run[]; count: number }> {
+  return req("/api/v1/runs");
+}
+
+export async function getRun(id: number): Promise<Run> {
+  return req(`/api/v1/runs/${id}`);
+}
+
+export async function listRunJobs(
+  runId: number,
+  opts: { limit?: number; offset?: number; sort?: "score" | "newest" } = {}
+): Promise<{ items: Job[]; count: number; total: number; limit: number; offset: number }> {
+  const params = new URLSearchParams();
+  if (opts.limit) params.set("limit", String(opts.limit));
+  if (opts.offset) params.set("offset", String(opts.offset));
+  if (opts.sort === "score") params.set("sort", "score");
+  const qs = params.toString();
+  return req(`/api/v1/runs/${runId}/jobs${qs ? "?" + qs : ""}`);
+}

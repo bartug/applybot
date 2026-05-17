@@ -19,7 +19,13 @@ type Config struct {
 	AnthropicKey   string
 	ClaudeModel    string
 	CVDir          string // ./storage/cvs — kullanıcı CV dosyalarını buraya bırakabilir
-	logLevel       string
+
+	// Job source API keys (opsiyonel)
+	AdzunaAppID         string
+	AdzunaAppKey        string
+	JSearchRapidAPIKey  string
+
+	logLevel string
 }
 
 // Load reads .env (if present) + env vars and returns Config.
@@ -37,7 +43,12 @@ func Load() *Config {
 		AnthropicKey:   getEnv("ANTHROPIC_API_KEY", ""),
 		ClaudeModel:    getEnv("CLAUDE_MODEL", "claude-sonnet-4-5"),
 		CVDir:          getEnv("CV_DIR", "./storage/cvs"),
-		logLevel:       getEnv("LOG_LEVEL", "info"),
+
+		AdzunaAppID:        getEnv("ADZUNA_APP_ID", ""),
+		AdzunaAppKey:       getEnv("ADZUNA_APP_KEY", ""),
+		JSearchRapidAPIKey: getEnv("JSEARCH_RAPIDAPI_KEY", ""),
+
+		logLevel: getEnv("LOG_LEVEL", "info"),
 	}
 
 	return c
