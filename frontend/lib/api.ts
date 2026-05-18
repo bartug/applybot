@@ -198,3 +198,145 @@ export async function listRunJobs(
   const qs = params.toString();
   return req(`/api/v1/runs/${runId}/jobs${qs ? "?" + qs : ""}`);
 }
+
+// ── Companies (B4) ───────────────────────────────────────────
+
+export type Company = {
+  id: number;
+  profile_id: number;
+  discovery_run_id?: number;
+  name: string;
+  domain?: string;
+  website?: string;
+  country?: string;
+  city?: string;
+  sector?: string;
+  description?: string;
+  size_estimate?: "small" | "medium" | "large" | "enterprise" | string;
+  relevance_score?: number;
+  contact_email?: string;
+  linkedin_url?: string;
+  careers_url?: string;
+  status: "discovered" | "approved" | "contacted" | "rejected";
+  notes?: string;
+  created_at: string;
+  updated_at: string;
+};
+
+export type DiscoveryRun = {
+  id: number;
+  profile_id: number;
+  countries: string[];
+  sectors: string[];
+  target_count: number;
+  companies_found: number;
+  status: "pending" | "running" | "done" | "failed";
+  error_message?: string;
+  started_at?: string;
+  completed_at?: string;
+  created_at: string;
+  updated_at: string;
+};
+
+export type Outreach = {
+  id: number;
+  company_id: number;
+  cv_id?: number;
+  profile_id: number;
+  subject?: string;
+  cover_letter?: string;
+  cover_letter_lang: string;
+  status: "draft" | "approved" | "sent" | "failed" | "responded";
+  sent_at?: string;
+  sent_to_email?: string;
+  response_at?: string;
+  edited_by_user: boolean;
+  error_message?: string;
+  created_at: string;
+  updated_at: string;
+};
+
+export async function listSectors(): Promise<Record<string, string>> {
+  return req("/api/v1/companies/sectors");
+}
+
+export async function listCountries(): Promise<Record<string, string>> {
+  return req("/api/v1/companies/countries");
+}
+
+export async function startDiscovery(params: {
+  profile_id: number;
+  countries: string[];
+  sectors: string[];
+  target_count: number;
+}): Promise<DiscoveryRun> {
+  return req("/api/v1/companies/discover", {
+    method: "POST",
+    body: JSON.stringify(params),
+  });
+}
+
+export async function listDiscoveries(): Promise<{ items: DiscoveryRun[]; count: number }> {
+  return req("/api/v1/companies/discoveries");
+}
+
+export async function getDiscovery(id: number): Promise<DiscoveryRun> {
+  return req(`/api/v1/companies/discoveries/${id}`);
+}
+
+export async function listCompanies(opts: {
+  profile_id?: number;
+  discovery_run_id?: number;
+  status?: string;
+  country?: string;
+  min_score?: number;
+  limit?: number;
+  offset?: number;
+} = {}): Promise<{ items: Company[]; count: number }> {
+  const params = new URLSearchParams();
+  Object.entries(opts).forEach(([k, v]) => {
+    if (v !== undefined && v !== "") params.set(k, String(v));
+  });
+  const qs = params.toString();
+  return req(`/api/v1/companies${qs ? "?" + qs : ""}`);
+}
+
+export async function getCompany(id: number): Promise<Company> {
+  return req(`/api/v1/companies/${id}`);
+}
+
+export async function patchCompany(
+  id: number,
+  patch: Partial<Pick<Company, "contact_email" | "linkedin_url" | "careers_url" | "notes" | "status">>
+): Promise<Company> {
+  return req(`/api/v1/companies/${id}`, {
+    method: "PATCH",
+    body: JSON.stringify(patch),
+  });
+}
+
+export async function deleteCompany(id: number): Promise<void> {
+  const res = await fetch(`/api/v1/companies/${id}`, { method: "DELETE" });
+  if (!res.ok) throw new Error(`${res.status}`);
+}
+
+export async function generateOutreach(companyId: number): Promise<Outreach> {
+  return req(`/api/v1/companies/${companyId}/outreach/generate`, { method: "POST" });
+}
+
+export async function getCompanyOutreach(companyId: number): Promise<Outreach | null> {
+  const res = await fetch(`/api/v1/companies/${companyId}/outreach`);
+  if (res.status === 204) return null;
+  if (!res.ok) throw new Error(`${res.status}`);
+  return res.json();
+}
+
+export async function updateOutreach(
+  id: number,
+  patch: Partial<Pick<Outreach, "subject" | "cover_letter" | "status" | "sent_to_email">>
+): Promise<Outreach> {
+  return req(`/api/v1/outreach/${id}`, {
+    method: "PUT",
+    body: JSON.stringify(patch),
+  });
+}

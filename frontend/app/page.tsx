@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { BarChart3, Briefcase, FileText, Send } from "lucide-react";
+import { BarChart3, Briefcase, Building2, FileText, Send } from "lucide-react";
 
 type Health = { status: string; service: string; version: string };
 
@@ -46,7 +46,7 @@ export default function Home() {
         </div>
       </header>
 
-      <section className="max-w-5xl mx-auto grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+      <section className="max-w-6xl mx-auto grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
         <CardLink
           href="/profile"
           icon={<FileText size={20} />}
@@ -58,15 +58,23 @@ export default function Home() {
         <CardLink
           href="/runs"
           icon={<Briefcase size={20} />}
-          title="Run"
-          subtitle="İlan topla + skor (Claude B4'te)"
+          title="İlan Arama"
+          subtitle="Job source'larından topla"
           status="B3"
+          ready
+        />
+        <CardLink
+          href="/companies"
+          icon={<Building2 size={20} />}
+          title="Şirket Outreach"
+          subtitle="Ülke/sektör seç → Claude şirketleri çıkarsın"
+          status="B4"
           ready
         />
         <Card
           icon={<Send size={20} />}
-          title="Liste + Preview"
-          subtitle="Cover letter görüntüle, gönder"
+          title="Liste + Send All"
+          subtitle="Cover letter + toplu gönder"
           status="B5-B6"
         />
         <Card
@@ -77,18 +85,23 @@ export default function Home() {
         />
       </section>
 
-      <footer className="max-w-5xl mx-auto mt-16 text-xs text-ink-100/40 space-y-1">
+      <footer className="max-w-6xl mx-auto mt-16 text-xs text-ink-100/40 space-y-1">
         <p>
-          <strong>B2 hazır:</strong>{" "}
+          <strong>B2:</strong>{" "}
           <Link href="/profile" className="underline text-accent-400">/profile</Link> —
-          CV upload + Claude parse + profil formu
+          CV + profil formu
         </p>
         <p>
-          <strong>B3 hazır:</strong>{" "}
+          <strong>B3:</strong>{" "}
           <Link href="/runs" className="underline text-accent-400">/runs</Link> —
-          Remotive + WWR + TheMuse + Adzuna · pre-score algoritması
+          Public job source'ları (Remotive, WWR, TheMuse, Adzuna)
         </p>
-        <p>B4 sıradaki: Claude ile detaylı eşleştirme (skor + gerekçe)</p>
+        <p>
+          <strong>B4:</strong>{" "}
+          <Link href="/companies" className="underline text-accent-400">/companies</Link> —
+          Şirket discovery + cold outreach (Claude'la)
+        </p>
+        <p>B5-B7 sıradaki: Job match'lerine cover letter + toplu gönder + rapor</p>
       </footer>
     </main>
   );

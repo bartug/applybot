@@ -1,0 +1,3 @@
+DROP TABLE IF EXISTS outreach;
+DROP TABLE IF EXISTS company;
+DROP TABLE IF EXISTS discovery_run;
